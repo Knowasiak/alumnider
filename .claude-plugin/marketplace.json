@@ -1,0 +1,28 @@
+{
+  "name": "alumnider",
+  "owner": {
+    "name": "Aditya Gaurav",
+    "url": "https://github.com/Knowasiak"
+  },
+  "metadata": {
+    "description": "Alumnider, the university alumni finder",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "alumnider",
+      "source": "./",
+      "description": "Find the notable alumni of any university and build a sourced directory with current role, seniority, location and published contacts.",
+      "version": "1.0.0",
+      "license": "MIT",
+      "keywords": [
+        "alumni",
+        "university",
+        "research",
+        "osint",
+        "networking",
+        "agent-skills"
+      ]
+    }
+  ]
+}

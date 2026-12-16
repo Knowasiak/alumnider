@@ -1,0 +1,6 @@
+{
+  "name": "alumnider",
+  "version": "1.0.0",
+  "description": "Find the notable alumni of any university and build a sourced directory with current role, seniority, location and published contacts.",
+  "contextFileName": "GEMINI.md"
+}

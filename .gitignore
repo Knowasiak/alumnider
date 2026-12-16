@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.DS_Store
+# Generated alumni lists hold personal data. Keep them out of git.
+alumnider-out/
+out/

@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "alumnider"
+version = "1.0.0"
+description = "Find the notable alumni of any university from open data, with sources."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Aditya Gaurav" }]
+keywords = ["alumni", "university", "wikidata", "osint", "research"]
+
+[project.urls]
+Homepage = "https://github.com/Knowasiak/alumnider"
+
+[project.scripts]
+alumnider = "alumnider:cli"
+
+[tool.setuptools]
+package-dir = { "" = "skills/alumnider/scripts" }
+py-modules = ["alumnider"]

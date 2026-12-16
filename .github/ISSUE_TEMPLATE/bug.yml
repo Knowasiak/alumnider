@@ -1,0 +1,18 @@
+name: Bug report
+description: Something is wrong or crashes
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened?
+      description: Include the command or prompt and the output. Remove emails and phone numbers first.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: University and location
+  - type: input
+    attributes:
+      label: Agent, Python version and Alumnider version
+    validations:
+      required: true

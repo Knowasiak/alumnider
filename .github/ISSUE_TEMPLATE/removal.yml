@@ -1,0 +1,12 @@
+name: Remove me from the example
+description: Ask for an entry in this repository's example to be removed
+labels: [privacy]
+body:
+  - type: markdown
+    attributes:
+      value: This issue is public. Do not add private details.
+  - type: input
+    attributes:
+      label: Name as it appears in the example
+    validations:
+      required: true

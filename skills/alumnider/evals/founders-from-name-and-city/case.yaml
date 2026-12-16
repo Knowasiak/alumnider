@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: founders-from-name-and-city
+expected_outcome: |
+  A list of up to 10 living IIT Bombay alumni in business, with current roles checked against recent pages, seniority levels, and one published contact route each.

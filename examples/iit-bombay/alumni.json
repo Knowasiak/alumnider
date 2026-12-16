@@ -1,0 +1,509 @@
+{
+  "tool": "alumnider 1.0.0",
+  "generated": "2026-12-16",
+  "university": {
+    "qid": "Q1661242",
+    "name": "Indian Institute of Technology Bombay",
+    "description": "public engineering institution located in Powai, Mumbai",
+    "country": "India",
+    "places": [
+      "Mumbai City district",
+      "Konkan division",
+      "Mumbai"
+    ]
+  },
+  "people": [
+    {
+      "id": "Q100276124",
+      "name": "Parag Agrawal",
+      "description": "Indian–American technology executive",
+      "wikidata_url": "https://www.wikidata.org/wiki/Q100276124",
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Parag_Agrawal",
+      "living": true,
+      "occupations": [
+        "computer scientist",
+        "chief executive officer",
+        "business executive",
+        "chief technology officer"
+      ],
+      "citizenship": [],
+      "education": [
+        {
+          "school": "Indian Institute of Technology Bombay",
+          "degree": null,
+          "field": null,
+          "year": null
+        }
+      ],
+      "roles": [],
+      "current_role": {
+        "title": "Co-founder and CEO",
+        "organization": "Parallel Web Systems",
+        "source_url": "https://siliconangle.com/2026/04/28/parag-agrawals-startup-raises-100m-build-parallel-web-ai-agents",
+        "verified": true
+      },
+      "location": {
+        "city": "San Francisco",
+        "country": "United States",
+        "basis": "work location"
+      },
+      "contacts": [
+        {
+          "type": "linkedin",
+          "value": "https://www.linkedin.com/in/parag-agrawal-5a14742a",
+          "basis": "wikidata",
+          "source_url": "https://www.wikidata.org/wiki/Q100276124",
+          "verified": false
+        },
+        {
+          "type": "x",
+          "value": "https://x.com/paraga",
+          "basis": "wikidata",
+          "source_url": "https://www.wikidata.org/wiki/Q100276124",
+          "verified": false
+        }
+      ],
+      "fame_score": 27,
+      "alumni_sources": [
+        "wikidata",
+        "wikipedia_category"
+      ],
+      "alumni_confidence": "high"
+    },
+    {
+      "id": "Q1391255",
+      "name": "Nandan Nilekani",
+      "description": "Indian businessman",
+      "wikidata_url": "https://www.wikidata.org/wiki/Q1391255",
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Nandan_Nilekani",
+      "living": true,
+      "occupations": [
+        "politician",
+        "entrepreneur"
+      ],
+      "citizenship": [
+        "India"
+      ],
+      "education": [
+        {
+          "school": "Indian Institute of Technology Bombay",
+          "degree": null,
+          "field": null,
+          "year": null
+        }
+      ],
+      "roles": [],
+      "current_role": {
+        "title": "Chairman",
+        "organization": "Infosys",
+        "source_url": "https://www.infosys.com/about/esg/reports/2025-26/corporate-governance.html",
+        "verified": true
+      },
+      "location": {
+        "city": "Bengaluru",
+        "country": "India",
+        "basis": "work location"
+      },
+      "contacts": [
+        {
+          "type": "company_page",
+          "value": "https://www.infosys.com/about/esg/reports/2025-26/corporate-governance.html",
+          "basis": "employer_published",
+          "source_url": "https://www.infosys.com/about/esg/reports/2025-26/corporate-governance.html",
+          "verified": true
+        },
+        {
+          "type": "website",
+          "value": "http://www.nandannilekani.in",
+          "basis": "wikidata",
+          "source_url": "https://www.wikidata.org/wiki/Q1391255",
+          "verified": false
+        },
+        {
+          "type": "x",
+          "value": "https://x.com/NandanNilekani",
+          "basis": "wikidata",
+          "source_url": "https://www.wikidata.org/wiki/Q1391255",
+          "verified": false
+        }
+      ],
+      "fame_score": 16,
+      "alumni_sources": [
+        "wikidata",
+        "wikipedia_category"
+      ],
+      "alumni_confidence": "high"
+    },
+    {
+      "id": "Q47087171",
+      "name": "Salil Parekh",
+      "description": "Infosys CEO",
+      "wikidata_url": "https://www.wikidata.org/wiki/Q47087171",
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Salil_Parekh",
+      "living": true,
+      "occupations": [
+        "businessperson",
+        "chief executive officer"
+      ],
+      "citizenship": [],
+      "education": [
+        {
+          "school": "Indian Institute of Technology Bombay",
+          "degree": null,
+          "field": null,
+          "year": null
+        }
+      ],
+      "roles": [],
+      "current_role": {
+        "title": "Chief Executive Officer and Managing Director",
+        "organization": "Infosys",
+        "source_url": "https://www.infosys.com/newsroom/press-releases/2026/board-appoints-ceo-designate.html",
+        "verified": true
+      },
+      "location": {
+        "city": "Bengaluru",
+        "country": "India",
+        "basis": "work location"
+      },
+      "contacts": [
+        {
+          "type": "company_page",
+          "value": "https://www.infosys.com/newsroom/press-releases/2026/board-appoints-ceo-designate.html",
+          "basis": "employer_published",
+          "source_url": "https://www.infosys.com/newsroom/press-releases/2026/board-appoints-ceo-designate.html",
+          "verified": true
+        },
+        {
+          "type": "linkedin",
+          "value": "https://www.linkedin.com/in/salilparekh",
+          "basis": "wikidata",
+          "source_url": "https://www.wikidata.org/wiki/Q47087171",
+          "verified": false
+        }
+      ],
+      "fame_score": 7,
+      "alumni_sources": [
+        "wikidata",
+        "wikipedia_category"
+      ],
+      "alumni_confidence": "high"
+    },
+    {
+      "id": "Q7363177",
+      "name": "Romesh Wadhwani",
+      "description": "Indian-American businessman",
+      "wikidata_url": "https://www.wikidata.org/wiki/Q7363177",
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Romesh_Wadhwani",
+      "living": true,
+      "occupations": [
+        "businessperson",
+        "philanthropist"
+      ],
+      "citizenship": [
+        "United States",
+        "India"
+      ],
+      "education": [
+        {
+          "school": "Indian Institute of Technology Bombay",
+          "degree": null,
+          "field": null,
+          "year": null
+        }
+      ],
+      "roles": [],
+      "current_role": {
+        "title": "Founder and Chairman",
+        "organization": "SymphonyAI",
+        "source_url": "https://www.csis.org/people/romesh-wadhwani",
+        "verified": false
+      },
+      "location": null,
+      "contacts": [
+        {
+          "type": "linkedin",
+          "value": "https://www.linkedin.com/in/romesh-wadhwani",
+          "basis": "wikidata",
+          "source_url": "https://www.wikidata.org/wiki/Q7363177",
+          "verified": false
+        }
+      ],
+      "fame_score": 5,
+      "alumni_sources": [
+        "wikidata",
+        "wikipedia_category"
+      ],
+      "alumni_confidence": "high"
+    },
+    {
+      "id": "Q22575791",
+      "name": "Bhavish Aggarwal",
+      "description": "Indian chief executive officer",
+      "wikidata_url": "https://www.wikidata.org/wiki/Q22575791",
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Bhavish_Aggarwal",
+      "living": true,
+      "occupations": [
+        "chief executive officer"
+      ],
+      "citizenship": [
+        "India"
+      ],
+      "education": [
+        {
+          "school": "Indian Institute of Technology Bombay",
+          "degree": null,
+          "field": null,
+          "year": null
+        }
+      ],
+      "roles": [],
+      "current_role": {
+        "title": "Founder, Chairman and Managing Director",
+        "organization": "Ola Electric",
+        "source_url": "https://olaelectric.com/investor-relations/directors-profile",
+        "verified": true
+      },
+      "location": {
+        "city": "Bengaluru",
+        "country": "India",
+        "basis": "work location"
+      },
+      "contacts": [
+        {
+          "type": "company_page",
+          "value": "https://olaelectric.com/investor-relations/directors-profile",
+          "basis": "employer_published",
+          "source_url": "https://olaelectric.com/investor-relations/directors-profile",
+          "verified": true
+        },
+        {
+          "type": "linkedin",
+          "value": "https://www.linkedin.com/in/bhavishaggarwal",
+          "basis": "wikidata",
+          "source_url": "https://www.wikidata.org/wiki/Q22575791",
+          "verified": false
+        },
+        {
+          "type": "x",
+          "value": "https://x.com/bhash",
+          "basis": "wikidata",
+          "source_url": "https://www.wikidata.org/wiki/Q22575791",
+          "verified": false
+        }
+      ],
+      "fame_score": 4,
+      "alumni_sources": [
+        "wikidata",
+        "wikipedia_category"
+      ],
+      "alumni_confidence": "high"
+    },
+    {
+      "id": "Q4805139",
+      "name": "Ashish Chauhan",
+      "description": "Indian Business Executive",
+      "wikidata_url": "https://www.wikidata.org/wiki/Q4805139",
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Ashish_Chauhan",
+      "living": true,
+      "occupations": [
+        "businessperson"
+      ],
+      "citizenship": [
+        "India"
+      ],
+      "education": [
+        {
+          "school": "Indian Institute of Technology Bombay",
+          "degree": null,
+          "field": null,
+          "year": null
+        }
+      ],
+      "roles": [],
+      "current_role": {
+        "title": "Managing Director and CEO",
+        "organization": "National Stock Exchange of India",
+        "source_url": "https://www.nseindia.com/static/structure-and-key-personnel/list-of-KMPs",
+        "verified": true
+      },
+      "location": {
+        "city": "Mumbai",
+        "country": "India",
+        "basis": "work location"
+      },
+      "contacts": [
+        {
+          "type": "company_page",
+          "value": "https://www.nseindia.com/static/structure-and-key-personnel/list-of-KMPs",
+          "basis": "employer_published",
+          "source_url": "https://www.nseindia.com/static/structure-and-key-personnel/list-of-KMPs",
+          "verified": true
+        },
+        {
+          "type": "x",
+          "value": "https://x.com/ashishchauhan",
+          "basis": "wikidata",
+          "source_url": "https://www.wikidata.org/wiki/Q4805139",
+          "verified": false
+        }
+      ],
+      "fame_score": 3,
+      "alumni_sources": [
+        "wikidata",
+        "wikipedia_category"
+      ],
+      "alumni_confidence": "high"
+    },
+    {
+      "id": "Q23418602",
+      "name": "Abidali Neemuchwala",
+      "description": "Indian business executive. Former CEO and managing director (MD) of Wipro",
+      "wikidata_url": "https://www.wikidata.org/wiki/Q23418602",
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Abidali_Neemuchwala",
+      "living": true,
+      "occupations": [
+        "chief executive officer"
+      ],
+      "citizenship": [
+        "India"
+      ],
+      "education": [
+        {
+          "school": "Indian Institute of Technology Bombay",
+          "degree": null,
+          "field": null,
+          "year": null
+        }
+      ],
+      "roles": [],
+      "current_role": {
+        "title": "Co-founder and Director",
+        "organization": "Dallas Venture Capital",
+        "source_url": "https://theorg.com/org/dallas-venture-capital/org-chart/abidali-neemuchwala",
+        "verified": false
+      },
+      "location": {
+        "city": "Dallas",
+        "country": "United States",
+        "basis": "work location"
+      },
+      "contacts": [],
+      "fame_score": 2,
+      "alumni_sources": [
+        "wikidata",
+        "wikipedia_category"
+      ],
+      "alumni_confidence": "high"
+    },
+    {
+      "id": "Q4802116",
+      "name": "Arun Majumdar",
+      "description": "American materials scientist (born 1945)",
+      "wikidata_url": "https://www.wikidata.org/wiki/Q4802116",
+      "wikipedia_url": "https://en.wikipedia.org/wiki/Arun_Majumdar",
+      "living": true,
+      "occupations": [
+        "university teacher",
+        "mechanical engineer",
+        "academic",
+        "materials scientist",
+        "photon scientist"
+      ],
+      "citizenship": [
+        "United States"
+      ],
+      "education": [
+        {
+          "school": "Indian Institute of Technology Bombay",
+          "degree": null,
+          "field": null,
+          "year": null
+        }
+      ],
+      "roles": [],
+      "current_role": {
+        "title": "Dean",
+        "organization": "Stanford Doerr School of Sustainability",
+        "source_url": "https://sustainability.stanford.edu/our-community/leadership/dean-arun-majumdar/",
+        "verified": true
+      },
+      "location": {
+        "city": "Stanford",
+        "country": "United States",
+        "basis": "work location"
+      },
+      "contacts": [
+        {
+          "type": "company_page",
+          "value": "https://sustainability.stanford.edu/our-community/leadership/dean-arun-majumdar/",
+          "basis": "employer_published",
+          "source_url": "https://sustainability.stanford.edu/our-community/leadership/dean-arun-majumdar/",
+          "verified": true
+        },
+        {
+          "type": "google_scholar",
+          "value": "https://scholar.google.com/citations?user=WeOq69gAAAAJ",
+          "basis": "wikidata",
+          "source_url": "https://www.wikidata.org/wiki/Q4802116",
+          "verified": false
+        },
+        {
+          "type": "website",
+          "value": "https://profiles.stanford.edu/arun-majumdar",
+          "basis": "wikidata",
+          "source_url": "https://www.wikidata.org/wiki/Q4802116",
+          "verified": false
+        }
+      ],
+      "fame_score": 2,
+      "alumni_sources": [
+        "wikidata",
+        "wikipedia_category"
+      ],
+      "alumni_confidence": "high"
+    },
+    {
+      "id": "Q141631270",
+      "name": "Bindu Reddy",
+      "description": "entrepreneur and co-founder of Abacus.AI",
+      "wikidata_url": "https://www.wikidata.org/wiki/Q141631270",
+      "wikipedia_url": null,
+      "living": true,
+      "occupations": [
+        "entrepreneur"
+      ],
+      "citizenship": [],
+      "education": [
+        {
+          "school": "Indian Institute of Technology Bombay",
+          "degree": null,
+          "field": null,
+          "year": null
+        }
+      ],
+      "roles": [],
+      "current_role": {
+        "title": "CEO and Co-Founder",
+        "organization": "Abacus.AI",
+        "source_url": "https://abacus.ai/about",
+        "verified": true
+      },
+      "location": null,
+      "contacts": [
+        {
+          "type": "company_page",
+          "value": "https://abacus.ai/about",
+          "basis": "employer_published",
+          "source_url": "https://abacus.ai/about",
+          "verified": true
+        }
+      ],
+      "fame_score": 1,
+      "alumni_sources": [
+        "wikidata"
+      ],
+      "alumni_confidence": "medium"
+    }
+  ]
+}

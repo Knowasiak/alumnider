@@ -1,0 +1,41 @@
+{
+  "name": "alumnider",
+  "version": "1.0.0",
+  "description": "Find the notable alumni of any university and build a sourced directory with current role, seniority, location and published contacts.",
+  "author": {
+    "name": "Aditya Gaurav",
+    "url": "https://github.com/Knowasiak"
+  },
+  "homepage": "https://github.com/Knowasiak/alumnider",
+  "repository": "https://github.com/Knowasiak/alumnider",
+  "license": "MIT",
+  "keywords": [
+    "alumni",
+    "university",
+    "research",
+    "osint",
+    "networking",
+    "agent-skills"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Alumnider",
+    "shortDescription": "Find a university's notable alumni",
+    "longDescription": "Find the notable alumni of any university and build a sourced directory with current role, seniority, location and published contacts.",
+    "developerName": "Aditya Gaurav",
+    "category": "Research",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Find founders and CEOs who studied at IIT Bombay."
+    ],
+    "websiteURL": "https://github.com/Knowasiak/alumnider",
+    "brandColor": "#0B5D46",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.png",
+    "screenshots": []
+  }
+}
