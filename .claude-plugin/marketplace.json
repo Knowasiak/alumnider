@@ -6,14 +6,14 @@
   },
   "metadata": {
     "description": "Alumnider, the university alumni finder",
-    "version": "2.0.0"
+    "version": "2.0.1"
   },
   "plugins": [
     {
       "name": "alumnider",
       "source": "./",
       "description": "Find the notable alumni of any university and build a sourced directory with current role, seniority, location and published contacts.",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "license": "MIT",
       "keywords": [
         "alumni",

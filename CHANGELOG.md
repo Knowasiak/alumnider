@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.1 (2026-12-16)
+
+- A colleague's email at a company named after the person is no longer recorded as theirs
+
 ## 2.0.0 (2026-12-16)
 
 Works for universities of any size, and does most of the checking without AI tokens.

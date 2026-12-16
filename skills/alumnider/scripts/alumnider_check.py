@@ -317,8 +317,13 @@ def collect(person, page, shared):
         scheme, _, rest = url.partition(":")
         rest = urllib.parse.unquote(rest.split("?")[0]).strip()
         mine = bool(family) and family[0] in norm(url + " " + text).replace(" ", "")
-        if scheme == "mailto" and "@" in rest and (mine or not shared):
-            own = host_of(page["url"]).replace("www.", "") in rest or mine
+        if scheme == "mailto" and "@" in rest:
+            # Compare the name with the part before the @: bob@godrej.com is not Nadir Godrej.
+            mine = bool(family) and family[0] in norm(rest.split("@")[0]).replace(" ", "")
+            own = mine or not shared and norm(person["name"]).replace(" ", "") in norm(host_of(page["url"])).replace(" ", "") and (
+                host_of(page["url"]).replace("www.", "") in rest)
+            if shared and not mine:
+                continue
             if own or re.match(r"(info|contact|hello|press|media|office|booking|speak)", rest, re.I):
                 add("press_contact" if re.match(r"press|media|booking", rest, re.I) else "email", rest)
         elif scheme == "tel" and not shared:

@@ -16,7 +16,7 @@ import urllib.robotparser
 import zlib
 from pathlib import Path
 
-__version__ = "2.0.0"
+__version__ = "2.0.1"
 
 SPARQL = "https://query.wikidata.org/sparql"
 WD_API = "https://www.wikidata.org/w/api.php"

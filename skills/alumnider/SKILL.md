@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs Python 3.9+ and internet access. Playwright is optional, for pages that need JavaScript. Web search is needed for the last checks.
 metadata:
   author: Knowasiak
-  version: "2.0.0"
+  version: "2.0.1"
   homepage: https://github.com/Knowasiak/alumnider
 ---
 

@@ -292,12 +292,19 @@ class Checks(unittest.TestCase):
 
     def test_contacts_from_own_site(self):
         p = person(name="Ada Example")
-        html = ("<a href='mailto:hello@ada.example'>mail</a><a href='https://wa.me/911234567890'>chat</a><a href='mailto:bob@other.example'>Bob</a>"
+        html = ("<a href='mailto:hello@adaexample.example'>mail</a><a href='https://wa.me/911234567890'>chat</a><a href='mailto:bob@other.example'>Bob</a>"
                 "<a href='https://www.linkedin.com/in/ada-example'>in</a><a href='https://www.linkedin.com/company/acme'>co</a>")
-        check.collect(p, page(html, "https://ada.example/contact"), shared=False)
+        check.collect(p, page(html, "https://adaexample.example/contact"), shared=False)
         self.assertEqual({c["type"]: c["value"] for c in p["contacts"]}, {
-            "email": "hello@ada.example", "whatsapp": "https://wa.me/911234567890", "linkedin": "https://www.linkedin.com/in/ada-example"})
+            "email": "hello@adaexample.example", "whatsapp": "https://wa.me/911234567890", "linkedin": "https://www.linkedin.com/in/ada-example"})
         self.assertTrue(all(a.check_contact(c) is None for c in p["contacts"]))
+
+
+    def test_colleague_at_a_family_firm(self):
+        p = person(name="Nadir Godrej")
+        html = "<a href='mailto:bob@godrej.example'>Bob</a><a href='mailto:press@godrej.example'>Press</a>"
+        check.collect(p, page(html, "https://www.godrej.example/nadir"), shared=False)
+        self.assertEqual([(c["type"], c["value"]) for c in p["contacts"]], [("press_contact", "press@godrej.example")])
 
 
 class Editing(unittest.TestCase):
