@@ -3,232 +3,29 @@
 
 Standard library only. Python 3.9+. No API keys.
 
-  alumnider.py resolve "IIT Bombay"
-  alumnider.py search  "IIT Bombay" --location Mumbai --limit 50 --out out/
-  alumnider.py render  out/alumni.json --out out/
+  alumnider.py search "IIT Bombay" --location Mumbai --limit 50 --out out/
+  alumnider.py set    out/alumni.json Q123 --title CEO --org Acme --source https://acme.example/team
+  alumnider.py render out/alumni.json --out out/
+
+Run `alumnider.py --help` for every command.
 """
 import argparse
 import csv
 import datetime as dt
 import html
 import json
-import os
 import re
 import sys
-import time
-import urllib.error
 import urllib.parse
-import urllib.request
 from pathlib import Path
 
-__version__ = "1.0.0"
-
-SPARQL = "https://query.wikidata.org/sparql"
-WD_API = "https://www.wikidata.org/w/api.php"
-WP_API = "https://en.wikipedia.org/w/api.php"
-USER_AGENT = os.environ.get("ALUMNIDER_USER_AGENT", "alumnider/%s (open-source alumni research CLI)" % __version__)
-
-# ---------------------------------------------------------------- seniority
-
-TIERS = [
-    ("founder", "Founder / Owner"),
-    ("c_suite", "C-suite"),
-    ("board", "Board / Chair"),
-    ("vp_head", "VP / Head"),
-    ("director", "Director"),
-    ("manager", "Manager / Lead"),
-    ("public_office", "Public office"),
-    ("academia", "Academia / Research"),
-    ("arts_sport_media", "Arts / Sport / Media"),
-    ("professional", "Other professional"),
-    ("unclassified", "Unclassified"),
-]
-TIER_LABEL = dict(TIERS)
-TIER_ORDER = {key: i for i, (key, _) in enumerate(TIERS)}
-
-# First match wins, so the order matters: "vice president" must be tested
-# before "president", and "board of directors" before "director".
-_RULES = [
-    ("founder", r"\b(co-?)?founder\b|\bfounding partner\b|\bowner\b|\bproprietor\b"),
-    ("academia", r"\bprofessor\b|\blecturer\b|\bprovost\b|\bdean\b|\b(vice-?\s?)?chancellor of .*(university|college)|\bvice[- ]chancellor\b"
-                 r"|\bresearch(er| fellow| scientist)\b|\bpostdoc|\buniversity president\b|\bpresident of .*(university|college)\b"),
-    ("public_office", r"\bminister\b|\bsenator\b|\bgovernor\b|\bmayor\b|\bambassador\b|\bjudge\b|\bjustice\b|\battorney general\b"
-                      r"|\bmember of (the )?.*(parliament|assembly|congress|senate|sabha|house|council|legislat|bundestag|knesset|diet)"
-                      r"|^president of (?!.*(company|corporation|bank|group|inc\b|ltd|division|sales|operations|product|engineering))"
-                      r"|\bvice president of (the )?(united states|india)\b"
-                      r"|\b(secretary|chancellor) of (the |state|defen|treasury|exchequer|commerce|energy|education|germany|austria)"
-                      r"|\bprime minister\b|\bmonarch\b|\bking\b|\bqueen\b|\brepresentative\b|\bcouncillor\b|\bcommissioner\b"),
-    ("vp_head", r"\b(s|e|a)?vp\b|\bvice[- ]president\b|\bhead of\b|\bglobal head\b|\bgeneral partner\b|\bpartner\b|\bprincipal\b"),
-    ("board", r"\bchair(man|woman|person)?\b|\bboard\b|\bnon-?executive\b|\btrustee\b"),
-    ("c_suite", r"\bchief\b.*\bofficer\b|\bc[etfomipdrs]o\b|\bciso\b|\bchro\b|\bmanaging director\b|\bpresident\b|\bchief executive\b"
-                r"|\bexecutive director\b|\bdirector[- ]general\b"),
-    ("arts_sport_media", r"\b(film|stage|television|theatre|theater|art|music|casting|creative) director\b"),
-    ("director", r"\bdirector\b"),
-    ("manager", r"\bmanager\b|\blead\b|\bteam leader\b|\bsupervisor\b"),
-]
-_RULES = [(tier, re.compile(rx, re.I)) for tier, rx in _RULES]
-
-# Used only when no current role is known.
-_OCCUPATION_RULES = [
-    ("professional", r"entrepreneur|business|executive|founder|investor|industrialist|banker|financier"),
-    ("public_office", r"politician|diplomat|judge|civil servant|military|statesperson|statesman|monarch|officer"
-                      r"|president|minister|senator|governor|queen|king of|prince"),
-    ("arts_sport_media", r"actor|actress|singer|musician|rapper|composer|film|writer|author|novelist|poet|journalist|presenter|model"
-                         r"|player|athlete|swimmer|coach|golfer|cricketer|artist|photographer|comedian|youtuber|blogger|screenwriter|dancer"),
-    ("academia", r"professor|researcher|scientist|mathematician|physicist|chemist|biologist|economist|academic|historian|philosopher"
-                 r"|linguist|teacher|sociologist|psychologist|statistician|anthropologist|astronomer"),
-    ("professional", r"."),
-]
-_OCCUPATION_RULES = [(tier, re.compile(rx, re.I)) for tier, rx in _OCCUPATION_RULES]
-
-
-def classify(title):
-    """Map a job title to a seniority tier, or None when nothing matches."""
-    for tier, rx in _RULES:
-        if rx.search(title or ""):
-            return tier
-    return None
-
-
-def classify_person(person):
-    """Return (tier, basis). A current role beats an occupation."""
-    role = person.get("current_role") or {}
-    if role.get("title"):
-        tier = classify(role["title"])
-        if tier:
-            return tier, "current role"
-        return "professional", "current role"
-    tier = main_activity(person)
-    return (tier, "occupation") if tier else ("unclassified", "none")
-
-
-def main_activity(person):
-    """What the person is mainly known for. The one-line description says it best."""
-    for text in [person.get("description")] + (person.get("occupations") or []):
-        for tier, rx in _OCCUPATION_RULES:
-            if text and rx.pattern != "." and rx.search(text):
-                return tier
-    return "professional" if person.get("occupations") else None
-
-
-# ------------------------------------------------------------ contact policy
-
-DIRECT = {"email", "phone", "whatsapp", "press_contact"}
-PROFILE = {"linkedin", "website", "portfolio", "company_page", "x", "github", "instagram", "facebook",
-           "youtube", "google_scholar", "orcid", "contact_form"}
-PUBLISHED_BASIS = {"self_published", "employer_published", "press_office"}
-PROFILE_BASIS = PUBLISHED_BASIS | {"wikidata", "public_profile"}
-
-# People-search, data-broker and breach sites. Details there were not published
-# by the person, so a link to one of them is not a valid source.
-BLOCKED_SOURCES = {
-    "rocketreach.co", "zoominfo.com", "apollo.io", "contactout.com", "lusha.com", "signalhire.com", "hunter.io",
-    "spokeo.com", "whitepages.com", "beenverified.com", "truecaller.com", "intelius.com", "peoplefinders.com",
-    "truepeoplesearch.com", "fastpeoplesearch.com", "radaris.com", "mylife.com", "pipl.com", "snov.io",
-    "leadiq.com", "kaspr.io", "dehashed.com", "intelx.io", "leakcheck.io", "leak-lookup.com", "clearbit.com",
-    "pastebin.com", "thatsthem.com", "nuwber.com", "usphonebook.com", "skrapp.io", "adapt.io", "seamless.ai",
-}
-
-
-def _host(url):
-    try:
-        parsed = urllib.parse.urlparse(url or "")
-    except ValueError:
-        return ""
-    return (parsed.hostname or "").lower() if parsed.scheme in ("http", "https") else ""
-
-
-def check_contact(contact, living=True):
-    """Return None when the contact may be kept, or the reason to drop it."""
-    kind, value = contact.get("type"), str(contact.get("value") or "").strip()
-    basis, source = contact.get("basis"), contact.get("source_url")
-    if kind not in DIRECT | PROFILE:
-        return "unknown contact type %r" % kind
-    if not value:
-        return "empty value"
-    if kind not in {"email", "phone", "whatsapp", "press_contact", "orcid"} and not _host(value):
-        return "%s must be a full http(s) URL" % kind
-    host = _host(source)
-    if not host:
-        return "no source_url"
-    if any(host == b or host.endswith("." + b) for b in BLOCKED_SOURCES):
-        return "source is a people-search or leak site (%s)" % host
-    if basis not in (PUBLISHED_BASIS if kind in DIRECT else PROFILE_BASIS):
-        return "basis %r is not accepted for %s" % (basis, kind)
-    if kind in DIRECT and not living:
-        return "person is deceased"
-    if kind == "email" and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", value):
-        return "not a complete email address"
-    if kind in ("phone", "whatsapp") and not _host(value) and not 7 <= len(re.sub(r"\D", "", value)) <= 15:
-        return "not a complete phone number"
-    return None
-
-
-# --------------------------------------------------------------------- http
-
-class AlumniderError(Exception):
-    pass
-
-
-def fetch_json(url, params, post=False):
-    data = urllib.parse.urlencode(params)
-    headers = {"User-Agent": USER_AGENT, "Accept": "application/sparql-results+json, application/json"}
-    last = None
-    for attempt in range(4):
-        request = (urllib.request.Request(url, data=data.encode(), headers=headers) if post
-                   else urllib.request.Request(url + "?" + data, headers=headers))
-        wait = 2 ** attempt
-        try:
-            with urllib.request.urlopen(request, timeout=75) as response:
-                return json.load(response)
-        except urllib.error.HTTPError as err:
-            last = err
-            if err.code not in (429, 500, 502, 503, 504):
-                break
-            retry_after = err.headers.get("Retry-After", "")
-            if retry_after.isdigit():
-                wait = min(int(retry_after), 60)
-        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as err:
-            last = err
-        if attempt < 3:
-            time.sleep(wait)
-    raise AlumniderError("request to %s failed: %s" % (_host(url), last))
-
-
-def sparql(query):
-    rows = fetch_json(SPARQL, {"query": query, "format": "json"}, post=True)["results"]["bindings"]
-    return [{k: v["value"] for k, v in row.items() if not (k.endswith("Label") and "/.well-known/genid/" in v["value"])}
-            for row in rows]
-
-
-def year(value):
-    """Year of a Wikidata date. "Unknown value" comes back as a URL, so it gives None."""
-    match = re.match(r"(\d{4})-", value or "")
-    return match.group(1) if match else None
-
-
-def qid(uri):
-    return uri.rsplit("/", 1)[-1]
-
-
-def chunks(items, size):
-    for i in range(0, len(items), size):
-        yield items[i:i + size]
-
-
-def values(ids):
-    return " ".join("wd:" + i for i in ids)
-
-
-def log(message):
-    print("[alumnider] " + message, file=sys.stderr)
-
+from alumnider_check import check_all, review_lines
+from alumnider_common import (TIER_LABEL, TIER_ORDER, TIERS, WD_API, AlumniderError, __version__, check_contact, chunks, classify,
+                              classify_person, close_browser, fetch_json, host_of, log, main_activity, norm, parallel, qid, sparql, values, year)
+from alumnider_sources import (SENIOR, all_categories, blank_person, country_names, engine, github_people, orcid_people, people_from_results,
+                               profile, ror_search, run_query, search_queries, site_leads, text_search)
 
 # --------------------------------------------------------------- university
-
-def _norm(text):
-    return re.sub(r"[^\w]+", " ", (text or "").lower()).strip()
-
 
 def resolve(name, location=None):
     """Return candidate universities, best first."""
@@ -239,38 +36,65 @@ def resolve(name, location=None):
                                     "type": "item", "limit": 20, "format": "json"})["search"]
         for item in found:
             hits.setdefault(item["id"], item)
-    if not hits:
-        return []
-    rows = sparql("""
-SELECT ?u ?uLabel ?uDescription ?links ?countryLabel ?cityLabel ?regionLabel ?cat WHERE {
+    # Also search all languages, so "東京大学" and "Universidad de Guanajuato" work.
+    for item in fetch_json(WD_API, {"action": "query", "list": "search", "srsearch": name, "srlimit": 10, "format": "json"})["query"]["search"]:
+        hits.setdefault(item["title"], {"id": item["title"]})
+    registry = []
+    try:
+        registry = ror_search(name)
+    except AlumniderError as err:
+        log("ROR skipped: %s" % err)
+    for item in registry[:8]:
+        if item["qid"] and item["education"]:
+            hits.setdefault(item["qid"], {"id": item["qid"], "label": item["name"]})
+    rows = [] if not hits else sparql("""
+SELECT ?u ?uLabel ?uDescription ?links ?countryLabel ?cityLabel ?regionLabel ?native ?higher WHERE {
   VALUES ?u { %s }
   FILTER EXISTS { ?u wdt:P31/wdt:P279* wd:Q2385804 }
   ?u wikibase:sitelinks ?links.
   OPTIONAL { ?u wdt:P17 ?country }
   OPTIONAL { ?u wdt:P159|wdt:P131 ?city. OPTIONAL { ?city wdt:P131 ?region } }
-  OPTIONAL { ?u wdt:P3876 ?c. ?cat schema:about ?c; schema:isPartOf <https://en.wikipedia.org/> }
-  SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul" }
+  OPTIONAL { ?u wdt:P1448|wdt:P1705 ?native }
+  BIND(EXISTS { ?u wdt:P31/wdt:P279* wd:Q38723 } AS ?higher)
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul,es,fr,pt,de,ru,ar,zh,ja" }
 }""" % values(hits))
     found = {}
     for row in rows:
         key = qid(row["u"])
         uni = found.setdefault(key, {"qid": key, "name": row.get("uLabel", key), "description": row.get("uDescription", ""),
                                      "country": "", "places": [], "sitelinks": int(row["links"]),
-                                     "alumni_category": None})
+                                     "higher": row.get("higher") == "true", "native": set()})
+        uni["native"].add(norm(row.get("native")))
         if row.get("countryLabel") and row["countryLabel"] not in uni["country"]:
             uni["country"] = " / ".join(filter(None, [uni["country"], row["countryLabel"]]))
         for place in (row.get("cityLabel"), row.get("regionLabel")):
             if place and place not in uni["places"]:
                 uni["places"].append(place)
-        if row.get("cat"):
-            uni["alumni_category"] = urllib.parse.unquote(row["cat"].rsplit("/wiki/", 1)[-1]).replace("_", " ")
-    wanted = _norm(name)
+    wanted = norm(name)
     for key, uni in found.items():
-        names = {_norm(uni["name"]), _norm(hits[key].get("label")), _norm(hits[key].get("match", {}).get("text"))}
-        uni["exact"] = wanted in names
-        where = _norm(" ".join([uni["name"], uni["description"], uni["country"]] + uni["places"]))
-        uni["location_match"] = bool(location) and all(w in where.split() for w in _norm(location).split())
-    return sorted(found.values(), key=lambda u: (not u["location_match"], not u["exact"], -u["sitelinks"]))
+        names = {norm(uni["name"]), norm(hits[key].get("label")), norm(hits[key].get("match", {}).get("text"))} | uni.pop("native")
+        names |= {norm(n) for item in registry if item["qid"] == key for n in item["names"]}
+        uni["called"], uni["exact"] = names, wanted in names
+        where = norm(" ".join([uni["name"], uni["description"], uni["country"]] + uni["places"]))
+        uni["location_match"] = bool(location) and all(w in where.split() for w in norm(location).split())
+    # Institutions that Wikidata does not know, or knows without a link to ROR.
+    known = {norm(u["name"]) for u in found.values()}
+    for item in registry:
+        names = {norm(n) for n in item["names"]}
+        if item["education"] and item["qid"] not in found and not names & known:
+            where = norm(" ".join([item["name"], item["country"]] + item["places"])).split()
+            found[item["ror"]] = {"qid": None, "ror": item["ror"], "website": item["website"], "name": item["name"], "names": item["names"],
+                                  "description": "", "country": item["country"], "places": item["places"], "sitelinks": 0, "higher": True,
+                                  "exact": wanted in names,
+                                  "location_match": bool(location) and all(w in where for w in norm(location).split())}
+    ranked = sorted(found.values(), key=lambda u: (not u["location_match"], not u["exact"], not u["higher"], -u["sitelinks"]))
+    called = {}
+    for uni in ranked:
+        for text in uni.pop("called", ()) or {norm(n) for n in uni.get("names", [])}:
+            called.setdefault(text, set()).add(uni["qid"] or uni["ror"])
+    for uni in ranked:
+        uni["shared"] = sorted(text for text, owners in called.items() if text and len(owners) > 1)
+    return ranked
 
 
 def pick(candidates, location=None):
@@ -282,6 +106,7 @@ def pick(candidates, location=None):
         raise AlumniderError("no match is located in %r. Candidates:\n%s\nPass --qid to choose one."
                              % (location, describe(candidates)))
     rivals = [c for c in candidates[1:] if c["location_match"] == best["location_match"] and c["exact"] == best["exact"]
+              and c["higher"] == best["higher"]
               and c["sitelinks"] * 3 >= best["sitelinks"]]
     if rivals:
         raise AlumniderError("the name is ambiguous. Candidates:\n%s\nAdd --location or pass --qid."
@@ -290,36 +115,11 @@ def pick(candidates, location=None):
 
 
 def describe(candidates):
-    return "\n".join("  %-11s %s (%s)" % (c["qid"], c["name"], ", ".join(filter(None, c["places"][:1] + [c["country"]])))
+    return "\n".join("  %-11s %s (%s)" % (c["qid"] or c["ror"], c["name"], ", ".join(filter(None, c["places"][:1] + [c["country"]])))
                      for c in candidates[:8])
 
 
 # ------------------------------------------------------------------- alumni
-
-def category_members(title, limit=3000):
-    """QIDs of people in a Wikipedia alumni category and its alumni subcategories."""
-    found, queue, seen = set(), [(title, 0)], set()
-    while queue and len(found) < limit:
-        category, depth = queue.pop(0)
-        if category in seen:
-            continue
-        seen.add(category)
-        params = {"action": "query", "format": "json", "formatversion": 2, "generator": "categorymembers",
-                  "gcmtitle": category, "gcmlimit": 500, "gcmtype": "page|subcat", "prop": "pageprops",
-                  "ppprop": "wikibase_item", "redirects": 1}
-        while len(found) < limit:
-            data = fetch_json(WP_API, params)
-            for page in data.get("query", {}).get("pages", []):
-                if page["ns"] == 14:
-                    if depth < 1 and "alumni" in page["title"].lower():
-                        queue.append((page["title"], depth + 1))
-                elif page["ns"] == 0 and page.get("pageprops", {}).get("wikibase_item"):
-                    found.add(page["pageprops"]["wikibase_item"])
-            if "continue" not in data:
-                break
-            params.update(data["continue"])
-    return found
-
 
 # Businessperson, entrepreneur, business executive, CEO, manager, investor, banker,
 # or anyone recorded as chief executive or chair of an organisation.
@@ -328,32 +128,43 @@ _BUSINESS = """FILTER(EXISTS { VALUES ?job { wd:Q43845 wd:Q131524 wd:Q2961975 wd
 
 
 def list_alumni(uni, limit, include_deceased=False, focus=None):
-    """Return [(qid, sitelinks, sources)] ordered by fame."""
+    """Gather Wikidata IDs from Wikidata, Wikipedia categories and Wikipedia articles: [(id, sitelinks, sources, evidence)]."""
     dead = "" if include_deceased else "FILTER NOT EXISTS { ?p wdt:P570 ?died }"
     if focus == "business":
         dead += " " + _BUSINESS
-    rows = sparql("""
+    fame, sources, evidence = {}, {}, {}
+    if uni.get("qid"):
+        for r in sparql("""
 SELECT DISTINCT ?p ?links WHERE {
   { ?p wdt:P69 wd:%(u)s } UNION { ?part wdt:P361|wdt:P749 wd:%(u)s. ?p wdt:P69 ?part }
   ?p wdt:P31 wd:Q5; wikibase:sitelinks ?links. %(dead)s
-} ORDER BY DESC(?links) LIMIT %(n)d""" % {"u": uni["qid"], "dead": dead, "n": max(limit * 3, 300)})
-    fame = {qid(r["p"]): int(r["links"]) for r in rows}
-    sources = {p: {"wikidata"} for p in fame}
-    if uni.get("alumni_category"):
-        try:
-            members = category_members(uni["alumni_category"])
-        except AlumniderError as err:
-            log("Wikipedia category skipped: %s" % err)
-            members = set()
-        for person in members & set(fame):
-            sources[person].add("wikipedia_category")
-        for batch in chunks(sorted(members - set(fame)), 300):
-            for r in sparql("SELECT ?p ?links WHERE { VALUES ?p { %s } ?p wdt:P31 wd:Q5; wikibase:sitelinks ?links. %s }"
-                            % (values(batch), dead)):
-                fame[qid(r["p"])] = int(r["links"])
-                sources[qid(r["p"])] = {"wikipedia_category"}
+} ORDER BY DESC(?links) LIMIT %(n)d""" % {"u": uni["qid"], "dead": dead, "n": max(limit * 3, 300)}):
+            fame[qid(r["p"])] = int(r["links"])
+            sources[qid(r["p"])] = {"wikidata"}
+    counts = {"wikidata": len(fame)}
+    others = {}
+    try:
+        for person in all_categories(uni, limit * 3):
+            others.setdefault(person, set()).add("wikipedia_category")
+        counts["wikipedia_category"] = len(others)
+    except AlumniderError as err:
+        log("Wikipedia categories skipped: %s" % err)
+    try:
+        texts = text_search(uni, 100 if len(fame) + len(others) > limit * 3 else 400)
+        counts["wikipedia_text"] = len(texts)
+        for person, (lang, sentence) in texts.items():
+            others.setdefault(person, set()).add("wikipedia_text")
+            evidence[person] = sentence
+    except AlumniderError as err:
+        log("Wikipedia articles skipped: %s" % err)
+    for person in set(others) & set(fame):
+        sources[person] |= others[person]
+    for batch in chunks(sorted(set(others) - set(fame)), 300):
+        for r in sparql("SELECT ?p ?links WHERE { VALUES ?p { %s } ?p wdt:P31 wd:Q5; wikibase:sitelinks ?links. %s }" % (values(batch), dead)):
+            fame[qid(r["p"])] = int(r["links"])
+            sources[qid(r["p"])] = set(others[qid(r["p"])])
     ranked = sorted(fame, key=lambda p: (-fame[p], p))[:limit]
-    return [(p, fame[p], sorted(sources[p])) for p in ranked]
+    return [(p, fame[p], sorted(sources[p]), evidence.get(p)) for p in ranked], counts
 
 
 _PROFILE_URLS = {
@@ -375,13 +186,14 @@ def load_details(ids, uni):
     people = {i: {"id": i, "name": i, "description": "", "wikidata_url": "https://www.wikidata.org/wiki/" + i,
                   "wikipedia_url": None, "living": True, "birth_year": None, "occupations": [], "citizenship": [],
                   "education": [], "roles": [], "current_role": None, "location": None, "contacts": []} for i in ids}
+    wikis = ", ".join("<https://%s.wikipedia.org/>" % lang for lang in uni["languages"])
 
     def add(items, value):
         if value and value not in items:
             items.append(value)
 
     for batch in chunks(ids, 60):
-        ctx = {"ids": values(batch), "u": uni["qid"],
+        ctx = {"ids": values(batch), "u": uni.get("qid"),
                "label": 'SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul,fr,de,es,pt,it,hi,zh,ja" }'}
         for r in sparql("""
 SELECT ?p ?pLabel ?pDescription ?k ?vLabel WHERE { VALUES ?p { %(ids)s }
@@ -398,10 +210,11 @@ SELECT ?p ?pLabel ?pDescription ?k ?vLabel WHERE { VALUES ?p { %(ids)s }
 
         branches = " UNION ".join('{ ?p wdt:%s ?v BIND("%s" AS ?k) }' % (p, p) for p in list(_PROFILE_URLS) + ["P569", "P570"])
         for r in sparql("""SELECT ?p ?k ?v WHERE { VALUES ?p { %s } { %s
-  UNION { ?v schema:about ?p; schema:isPartOf <https://en.wikipedia.org/> BIND("wiki" AS ?k) } } }""" % (ctx["ids"], branches)):
+  UNION { ?v schema:about ?p; schema:isPartOf ?w. FILTER(?w IN (%s)) BIND("wiki" AS ?k) } } }""" % (ctx["ids"], branches, wikis)):
             person, key, value = people[qid(r["p"])], r["k"], r["v"]
             if key == "wiki":
-                person["wikipedia_url"] = value
+                if not person["wikipedia_url"] or "//en." in value:
+                    person["wikipedia_url"] = value
             elif key == "P569":
                 person["birth_year"] = int(year(value)) if year(value) else None
             elif key == "P570":
@@ -413,7 +226,7 @@ SELECT ?p ?pLabel ?pDescription ?k ?vLabel WHERE { VALUES ?p { %(ids)s }
                 if contact["value"] not in [c["value"] for c in person["contacts"]]:
                     person["contacts"].append(contact)
 
-        for r in sparql("""
+        for r in [] if not uni.get("qid") else sparql("""
 SELECT ?p ?schoolLabel ?degreeLabel ?fieldLabel ?end WHERE { VALUES ?p { %(ids)s }
   ?p p:P69 ?s. ?s ps:P69 ?school. FILTER(?school = wd:%(u)s || EXISTS { ?school wdt:P361|wdt:P749 wd:%(u)s })
   OPTIONAL { ?s pq:P512 ?degree } OPTIONAL { ?s pq:P812 ?field } OPTIONAL { ?s pq:P582 ?end }
@@ -439,16 +252,16 @@ SELECT DISTINCT ?p ?o %(title)s ?oLabel ?start ?end ?rank WHERE { VALUES ?p { %(
                     rows.append(dict(r, k=key))
         offices = {}
         for group in chunks(sorted({qid(r["o"]) for r in rows if re.search(r"/Q\d+$", r.get("o", ""))}), 150):
-            for r in sparql("""SELECT ?o ?gone ?cityLabel ?countryLabel WHERE { VALUES ?o { %s }
-  OPTIONAL { ?o wdt:P576 ?gone } OPTIONAL { ?o wdt:P159 ?city. OPTIONAL { ?city wdt:P17 ?country } } %s }""" % (values(group), ctx["label"])):
+            for r in sparql("""SELECT ?o ?gone ?site ?cityLabel ?countryLabel WHERE { VALUES ?o { %s }
+  OPTIONAL { ?o wdt:P576 ?gone } OPTIONAL { ?o wdt:P856 ?site } OPTIONAL { ?o wdt:P159 ?city. OPTIONAL { ?city wdt:P17 ?country } } %s }""" % (values(group), ctx["label"])):
                 offices.setdefault(qid(r["o"]), {"city": r.get("cityLabel"), "country": r.get("countryLabel"),
-                                                 "gone": bool(r.get("gone"))})
+                                                 "gone": bool(r.get("gone")), "site": r.get("site")})
         for r in rows:
             person = people[qid(r["p"])]
             title = _LEADERSHIP.get(r["k"]) or r.get("titleLabel") or ""
             office = offices.get(qid(r.get("o", "")), {})
             role = {"title": title, "organization": r.get("oLabel"), "since": year(r.get("start")),
-                    "past": bool(r.get("end") or office.get("gone")), "source_url": person["wikidata_url"],
+                    "past": bool(r.get("end") or office.get("gone")), "source_url": person["wikidata_url"], "website": office.get("site"),
                     "hq": {k: office[k] for k in ("city", "country")} if office.get("city") else None}
             key = (role["title"].lower(), role["organization"])
             if (title or role["organization"]) and key not in [(x["title"].lower(), x["organization"]) for x in person["roles"]]:
@@ -480,20 +293,59 @@ def choose_current_role(person):
     return dict(best, verified=False)
 
 
+def add_people(people, new, source):
+    """Merge people from a source without Wikidata IDs. The same name at the same school is the same person."""
+    index = {}
+    for person in people:
+        index.setdefault(norm(person["name"]), person)
+        for contact in person["contacts"]:
+            index.setdefault(contact["value"].lower().rstrip("/"), person)
+    added = 0
+    for person in new:
+        keys = [norm(person["name"])] + [c["value"].lower().rstrip("/") for c in person["contacts"] if c["type"] != "website"]
+        match = next((index[k] for k in keys if k in index), None)
+        if match is None:
+            person.update({"alumni_sources": [source], "notes": []})
+            people.append(person)
+            added += 1
+            for key in keys:
+                index[key] = person
+            continue
+        if source not in match["alumni_sources"]:
+            match["alumni_sources"].append(source)
+        match["roles"] += person["roles"]
+        match["contacts"] += [c for c in person["contacts"] if c["value"] not in [x["value"] for x in match["contacts"]]]
+        match["evidence"] = match.get("evidence") or person.get("evidence")
+        match["location"] = match["location"] or person["location"]
+    return added
+
+
+def attempt(label, function, default):
+    """One source that is down or rate limited must not stop the others."""
+    try:
+        return function()
+    except Exception as err:  # noqa: BLE001
+        log("%s skipped: %s" % (label, str(err)[:140]))
+        return default
+
+
 def search(args):
     if args.qid:
-        uni = next((u for u in resolve(args.university, args.location) if u["qid"] == args.qid), None) or _by_qid(args.qid)
+        uni = next((u for u in resolve(args.university, args.location) if args.qid in (u["qid"], u.get("ror"))), None)
+        if not uni:
+            if not re.fullmatch(r"Q\d+", args.qid):
+                raise AlumniderError("--qid must look like Q1661242, or be a ROR link from `resolve`")
+            uni = {"qid": args.qid, "name": args.university, "country": "", "places": []}
     else:
         uni = pick(resolve(args.university, args.location), args.location)
-    log("university: %s (%s)" % (uni["name"], uni["qid"]))
+    uni = profile(uni)
+    log("university: %s (%s), languages: %s" % (uni["name"], uni["qid"] or uni["ror"], ", ".join(uni["languages"])))
     # With a focus, read three times as many: people mainly known for something else are removed below.
-    ranked = list_alumni(uni, args.limit * (3 if args.focus else 1), args.include_deceased, args.focus)
-    if not ranked:
-        raise AlumniderError("no alumni recorded for %s in open data; use web search instead" % uni["name"])
-    log("alumni listed: %d, loading details" % len(ranked))
+    ranked, counts = list_alumni(uni, args.limit * (3 if args.focus else 1), args.include_deceased, args.focus)
+    log("found in Wikidata and Wikipedia: %d, loading details" % len(ranked))
     details = load_details([r[0] for r in ranked], uni)
     people, this_year = [], dt.date.today().year
-    for person_id, links, sources in ranked:
+    for person_id, links, sources, evidence in ranked:
         person = details[person_id]
         if person["birth_year"]:
             age = this_year - person["birth_year"]
@@ -505,28 +357,91 @@ def search(args):
             continue
         if args.focus == "business" and main_activity(person) in ("public_office", "arts_sport_media"):
             continue
-        person["fame_score"] = links
-        person["alumni_sources"] = sources
-        person["alumni_confidence"] = "high" if len(sources) > 1 else "medium"
+        person.update({"fame_score": links, "alumni_sources": sources, "evidence": evidence, "notes": []})
+        people.append(person)
+    people = people[:args.limit]
+
+    # Well-known people come first. Self-published professional pages fill the rest of the list.
+    room = args.limit - len(people)
+    if room > 0:
+        log("looking for %d more on ORCID and GitHub" % room)
+        found = attempt("ORCID", lambda: orcid_people(uni, room), [])
+        codes = attempt("country names", country_names, {}) if found else {}
+        for person in found:
+            person["location"]["country"] = codes.get(person["location"]["country"], person["location"]["country"])
+        if args.focus == "business":
+            found = [p for p in found if classify(p["roles"][0]["title"]) not in ("academia", "public_office")]
+        counts["orcid"] = len(found)
+        add_people(people, found, "orcid")
+        found = attempt("GitHub", lambda: github_people(uni, 10), [])
+        counts["github"] = len(found)
+        add_people(people, found, "github")
+    queries = search_queries(uni)
+    if engine()[0]:
+        results = [x for batch in parallel(run_query, queries, 2) for x in batch or []]
+        found = people_from_results(results, uni)
+        counts["search_engine"] = len(found)
+        add_people(people, found, "search_engine")
+        queries = []
+    leads, pages = attempt("university website", lambda: site_leads(uni), ([], []))
+    counts["university_site"] = len(leads)
+    listed = {norm(p["name"]): p for p in people}
+    for lead in leads:
+        if norm(lead["name"]) in listed:
+            listed[norm(lead["name"])]["alumni_sources"].append("university_site")
+    leads = [x for x in leads if norm(x["name"]) not in listed]
+    people = people[:max(args.limit, 1)]
+
+    for person in people:
         person["current_role"] = choose_current_role(person) if person["living"] else None
+    if not args.quick:
+        check_all(people, uni, not args.no_browser)
+    for person in people:
+        person["alumni_sources"] = sorted(set(person["alumni_sources"]))
+        person["alumni_confidence"] = "high" if len(person["alumni_sources"]) > 1 else "medium"
         hq = (person["current_role"] or {}).get("hq")
         if not person["location"] and hq:
             person["location"] = dict(hq, basis="employer headquarters")
-        people.append(person)
+    if not people and not leads:
+        log("no alumni found in any open source; use the searches in review.md")
     return {"tool": "alumnider " + __version__, "generated": dt.date.today().isoformat(),
-            "university": {k: uni.get(k) for k in ("qid", "name", "description", "country", "places")},
-            "people": people[:args.limit]}
+            "university": {k: uni.get(k) for k in ("qid", "ror", "name", "names", "website", "description", "country", "places")},
+            "sources": counts, "alumni_pages": pages, "leads": leads, "queries": queries, "people": people}
 
 
-def _by_qid(identifier):
-    if not re.fullmatch(r"Q\d+", identifier):
-        raise AlumniderError("--qid must look like Q1661242")
-    rows = sparql("""SELECT ?uLabel ?cat WHERE { VALUES ?u { wd:%s }
-  OPTIONAL { ?u wdt:P3876 ?c. ?cat schema:about ?c; schema:isPartOf <https://en.wikipedia.org/> }
-  SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul" } }""" % identifier)
-    category = rows[0].get("cat") if rows else None
-    return {"qid": identifier, "name": rows[0].get("uLabel", identifier) if rows else identifier,
-            "alumni_category": urllib.parse.unquote(category.rsplit("/wiki/", 1)[-1]).replace("_", " ") if category else None}
+def edit(data, args):
+    """Record what an agent or a person confirmed, without opening the JSON file."""
+    people = data["people"]
+    if args.command == "add":
+        key = "manual:" + re.sub(r"\W+", "-", norm(args.name))
+        person = blank_person(key, args.name, args.source)
+        person.update({"description": args.about or "", "alumni_sources": [args.source], "alumni_confidence": "medium", "notes": []})
+        if not any(p["id"] == key for p in people):
+            people.append(person)
+        data["leads"] = [x for x in data.get("leads", []) if norm(x["name"]) != norm(args.name)]
+        args.id = key
+    person = next((p for p in people if p["id"] == args.id), None)
+    if not person:
+        raise AlumniderError("no person with id %r" % args.id)
+    if args.command == "set" and args.remove:
+        people.remove(person)
+        return
+    if args.title or args.org:
+        if not host_of(args.source):
+            raise AlumniderError("--source must be the page that shows the role")
+        person["current_role"] = {"title": args.title or "", "organization": args.org, "since": None, "source_url": args.source, "verified": True,
+                                  "method": "checked by agent"}
+    if args.no_role:
+        person["current_role"] = None
+    if args.city or args.country:
+        person["location"] = {"city": args.city, "country": args.country, "basis": "work location"}
+    for text in args.contact or []:
+        kind, _, value = text.partition("=")
+        contact = {"type": kind, "value": value, "basis": args.basis, "source_url": args.source, "verified": True}
+        reason = check_contact(contact, person.get("living", True))
+        if reason:
+            raise AlumniderError("%s not added, %s" % (kind, reason))
+        person["contacts"].append(contact)
 
 
 # ------------------------------------------------------------------- output
@@ -535,14 +450,14 @@ def load_suppressed(path):
     if not path:
         return set()
     lines = Path(path).read_text(encoding="utf-8").splitlines()
-    return {_norm(line) for line in lines if line.strip() and not line.lstrip().startswith("#")}
+    return {norm(line) for line in lines if line.strip() and not line.lstrip().startswith("#")}
 
 
 def clean(data, suppressed=(), tiers=None, country=None):
     """Apply the contact policy, opt-outs and filters. Returns (data, dropped)."""
     dropped, people = [], []
     for person in data["people"]:
-        if _norm(person.get("id")) in suppressed or _norm(person.get("name")) in suppressed:
+        if norm(person.get("id")) in suppressed or norm(person.get("name")) in suppressed:
             continue
         person = dict(person)
         kept = []
@@ -557,7 +472,7 @@ def clean(data, suppressed=(), tiers=None, country=None):
         if tiers and person["tier"] not in tiers:
             continue
         place = person.get("location") or {}
-        if country and _norm(country) != _norm(place.get("country")):
+        if country and norm(country) != norm(place.get("country")):
             continue
         people.append(person)
     people.sort(key=lambda p: (TIER_ORDER[p["tier"]], -(p.get("fame_score") or 0)))
@@ -581,7 +496,8 @@ def status_text(person):
         return "deceased"
     if not person.get("current_role"):
         return "no current role found"
-    return "verified" if person["current_role"].get("verified") else "unverified"
+    role = person["current_role"]
+    return "verified" if role.get("verified") else "two sources agree" if role.get("corroborated") else "unverified"
 
 
 CSV_CONTACTS = ["linkedin", "email", "phone", "whatsapp", "press_contact", "contact_form", "website", "portfolio",
@@ -618,7 +534,7 @@ def _md(text):
 
 
 def safe_link(value):
-    return value if _host(value) else None
+    return value if host_of(value) else None
 
 
 def _md_url(url):
@@ -634,7 +550,7 @@ _LABELS = {"linkedin": "LinkedIn", "x": "X", "github": "GitHub", "youtube": "You
 def proof_link(person):
     """The page that confirms the current role, or None while it is unverified."""
     role = person.get("current_role") or {}
-    return safe_link(role.get("source_url")) if role.get("verified") else None
+    return safe_link(role.get("source_url") if role.get("verified") else role.get("corroborated"))
 
 
 def contact_links(person, fmt):
@@ -664,7 +580,7 @@ def write_markdown(data, path):
             role = _md(role_text(p) or p.get("description"))
             contacts = contact_links(p, lambda text, url: "[%s](%s)" % (_md(text), _md_url(url)))
             proof = proof_link(p)
-            status = "[verified](%s)" % _md_url(proof) if proof else status_text(p)
+            status = "[%s](%s)" % (status_text(p), _md_url(proof)) if proof else status_text(p)
             lines.append("| %s | %s | %s | %s | %s |" % (name, role, status, _md(place_text(p)), " · ".join(contacts)))
         lines.append("")
     Path(path).write_text("\n".join(lines), encoding="utf-8")
@@ -703,7 +619,7 @@ def write_html(data, path):
         name = '<a href="%s" rel="noopener">%s</a>' % (esc(link), esc(p["name"])) if link else esc(p["name"])
         contacts = contact_links(p, lambda text, url: '<a href="%s" rel="noopener">%s</a>' % (esc(url), esc(text)))
         status, proof = status_text(p), proof_link(p)
-        shown = '<a href="%s" rel="noopener">verified</a>' % esc(proof) if proof else esc(status)
+        shown = '<a href="%s" rel="noopener">%s</a>' % (esc(proof), esc(status)) if proof else esc(status)
         rows.append('<tr data-t="%s"><td>%s</td><td>%s</td><td>%s<small class="%s">%s</small></td><td>%s</td><td>%s</td></tr>' % (
             p["tier"], name, esc(TIER_LABEL[p["tier"]]), esc(role_text(p) or p.get("description")), esc(status.split()[0]),
             shown, esc(place_text(p)), " ".join(contacts)))
@@ -728,14 +644,17 @@ def write_outputs(data, out, args):
     write_csv(data, out / "alumni.csv")
     write_markdown(data, out / "alumni.md")
     write_html(data, out / "alumni.html")
+    (out / "review.md").write_text(review_lines(data["people"], data.get("leads") or [], data.get("queries") or []), encoding="utf-8")
     counts = {}
     for p in data["people"]:
         counts[p["tier"]] = counts.get(p["tier"], 0) + 1
     print(json.dumps({"university": data["university"]["name"], "people": len(data["people"]),
                       "tiers": {k: counts[k] for k, _ in TIERS if k in counts},
-                      "unverified_roles": sum(status_text(p) == "unverified" for p in data["people"]),
+                      "roles": {k: sum(status_text(p) == k for p in data["people"])
+                                for k in ("verified", "two sources agree", "unverified", "no current role found")},
+                      "sources": data.get("sources"), "leads": len(data.get("leads") or []),
                       "contacts_kept": sum(len(p["contacts"]) for p in data["people"]), "contacts_dropped": len(dropped),
-                      "files": [str(out / f) for f in ("alumni.json", "alumni.csv", "alumni.md", "alumni.html")
+                      "files": [str(out / f) for f in ("alumni.html", "alumni.csv", "alumni.md", "alumni.json", "review.md")
                                 if (out / f).exists()]}, indent=2, ensure_ascii=False))
 
 
@@ -761,6 +680,33 @@ def main(argv=None):
     p.add_argument("--limit", type=int, default=50, help="how many alumni, most famous first (default: 50, max: 500)")
     p.add_argument("--focus", choices=["business"], help="only executives, founders, managers and investors")
     p.add_argument("--include-deceased", action="store_true")
+    p.add_argument("--quick", action="store_true", help="skip the checks on employer, personal and Wikipedia pages")
+    p.add_argument("--no-browser", action="store_true", help="do not use Playwright for pages that need JavaScript")
+
+    facts = argparse.ArgumentParser(add_help=False)
+    facts.add_argument("--title", help="current job title")
+    facts.add_argument("--org", help="current organisation")
+    facts.add_argument("--no-role", action="store_true", help="the role on file is wrong or has ended")
+    facts.add_argument("--city")
+    facts.add_argument("--country")
+    facts.add_argument("--contact", action="append", metavar="TYPE=VALUE", help="for example email=press@example.org; can be repeated")
+    facts.add_argument("--basis", default="self_published", help="self_published, employer_published, press_office or public_profile")
+
+    p = sub.add_parser("set", parents=[facts], help="record a confirmed role, place or contact for one person")
+    p.add_argument("input")
+    p.add_argument("id", help="first column in review.md")
+    p.add_argument("--source", help="the page that shows it")
+    p.add_argument("--remove", action="store_true", help="not an alumnus: delete the person")
+
+    p = sub.add_parser("add", parents=[facts], help="add a person, for example a name from the university's alumni page")
+    p.add_argument("input")
+    p.add_argument("name")
+    p.add_argument("--source", required=True, help="the page that shows they studied there")
+    p.add_argument("--about", help="one line on why they are notable")
+
+    p = sub.add_parser("ingest", help="read saved web search results and add the people found")
+    p.add_argument("input")
+    p.add_argument("results", help='JSON list of {"title", "url", "snippet"}')
 
     p = sub.add_parser("render", parents=[filters], help="check an edited alumni.json and rebuild the CSV, Markdown and HTML")
     p.add_argument("input")
@@ -775,15 +721,31 @@ def main(argv=None):
             data = search(args)
             Path(args.out).mkdir(parents=True, exist_ok=True)
             suppressed = load_suppressed(args.suppress)
-            data["people"] = [x for x in data["people"] if _norm(x["id"]) not in suppressed and _norm(x["name"]) not in suppressed]
+            data["people"] = [x for x in data["people"] if norm(x["id"]) not in suppressed and norm(x["name"]) not in suppressed]
             (Path(args.out) / "alumni.json").write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
             write_outputs(data, args.out, args)
         else:
             data = json.loads(Path(args.input).read_text(encoding="utf-8"))
-            write_outputs(data, args.out, args)
+            if args.command == "render":
+                write_outputs(data, args.out, args)
+                return 0
+            if args.command == "ingest":
+                results = json.loads(Path(args.results).read_text(encoding="utf-8"))
+                found = people_from_results(results, data["university"])
+                before = len(data["people"])
+                add_people(data["people"], found, "search_engine")
+                for person in data["people"][before:]:
+                    person["current_role"], person["alumni_confidence"] = choose_current_role(person), "medium"
+                data["sources"] = dict(data.get("sources") or {}, search_engine=len(found))
+                print("%d people read from %d results, %d new" % (len(found), len(results), len(data["people"]) - before))
+            else:
+                edit(data, args)
+            Path(args.input).write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
     except (AlumniderError, OSError, json.JSONDecodeError) as err:
         print("alumnider: error: %s" % err, file=sys.stderr)
         return 2
+    finally:
+        close_browser()
     return 0
 
 

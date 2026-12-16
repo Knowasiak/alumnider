@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.0.0 (2026-12-16)
+
+Works for universities of any size, and does most of the checking without AI tokens.
+
+- New sources: ROR, Wikipedia in the country's languages, ORCID, GitHub, the university's website and web search
+- University names can be typed in their own language
+- Roles are checked on employer websites and against Wikipedia. Past roles are flagged
+- Contacts are collected from personal websites
+- Playwright reads pages that need JavaScript
+- `review.md` gives the agent one short list. New commands: `set`, `add` and `ingest`
+- Web answers are cached for 7 days. `robots.txt` and rate limits are respected
+- Honorary degrees and staff are no longer mistaken for alumni
+
 ## 1.0.0 (2026-12-16)
 
 First release.

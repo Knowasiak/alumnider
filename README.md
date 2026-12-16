@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-<p align="center"><strong>Type a university. Get its notable alumni, what they do now, and how to reach them.</strong><br>
+<p align="center"><strong>Type any university in the world. Get its notable alumni, what they do now, and how to reach them.</strong><br>
 An open-source skill for Claude Code, Codex, Cursor, Gemini CLI and any agent that reads <code>SKILL.md</code>.</p>
 
 <p align="center">
@@ -35,12 +35,43 @@ An open-source skill for Claude Code, Codex, Cursor, Gemini CLI and any agent th
 
 ## Why Alumnider
 
-Ask a chatbot for a university's famous alumni and you get names from memory, some in jobs they left years ago. Alumnider does it in two passes:
+Ask a chatbot for a university's famous alumni and you get names from memory, some in jobs they left years ago. Alumnider splits the work so that it is reliable and cheap:
 
-1. **A script finds the people.** It reads Wikidata and Wikipedia, so the list is repeatable and does not depend on what a model remembers.
-2. **Your agent checks each one.** It opens current pages, corrects the job, and records the link that proves it.
+1. **Scripts search and check.** They read nine kinds of public source, merge duplicates, then open employer and personal websites to confirm roles. This uses no AI tokens.
+2. **Your agent settles the doubts.** It reads one short file, about 1,000 to 2,000 tokens for 25 people, instead of dozens of web pages.
 
-The second pass matters. When this example was built, open data still listed Abidali Neemuchwala as chief executive of Wipro, a job he left in 2020.
+The checks matter. Wikidata still lists Abidali Neemuchwala as chief executive of Wipro, a job he left in 2020. The script notices that Wikipedia calls the role past, and flags it.
+
+## Sources
+
+| Source | Finds |
+|---|---|
+| ROR | the right institution, out of more than 100,000 worldwide |
+| Wikidata | alumni, roles, employers and profile links |
+| Wikipedia | alumni categories and articles, in English and the country's own languages |
+| ORCID | professionals who list the degree themselves, with their current job |
+| GitHub | well-followed developers who name the university |
+| The university's website | names on alumni, award and success-story pages |
+| Employer websites | proof that the person holds the role |
+| Personal websites | the email, phone, WhatsApp and profiles they publish |
+| Web search | public LinkedIn profiles and news, through your agent or a search key |
+
+Pages that need JavaScript are read with [Playwright](https://playwright.dev) if you have it. Details: [sources.md](skills/alumnider/references/sources.md).
+
+## Tested on 26 universities
+
+From Harvard to the National University of Samoa, in 23 countries, asking for 25 living alumni each, without an AI agent (16 December 2026):
+
+| Measure | Result |
+|---|---|
+| Universities that gave a list | 26 of 26 |
+| Lists that reached 25 people | 22. The other four gave 9, 10, 16 and 23 |
+| Attendance backed by two or more sources | 67% of 608 people |
+| Current roles the scripts confirmed alone | 75 of 250. The rest wait in `review.md` for your agent |
+| Size of `review.md` | 600 to 2,500 tokens, typically 1,300 |
+| Time | usually 1 to 5 minutes, then seconds from the cache |
+
+We also read every entry that rested on a single article, 77 in all. About 1 in 10 was wrong, for example a parent's degree read as the person's own. We fixed the patterns behind those errors, but others will remain, and that is why `review.md` quotes those sentences for a check. Three colleges that Wikidata does not list gave 10, 1 and 0 people.
 
 ## Install
 
@@ -96,7 +127,7 @@ Ask in plain words:
 | One country | `Cambridge alumni who work in India, grouped by seniority.` |
 | Speakers | `Find 10 NYU alumni in film we could invite, with their agent or press contact.` |
 
-Or run the script yourself. It gives you the first pass, with every role marked unverified:
+Or run the script yourself:
 
 ```bash
 python3 skills/alumnider/scripts/alumnider.py search "Stanford University" --focus business --limit 50
@@ -106,16 +137,27 @@ python3 skills/alumnider/scripts/alumnider.py search "Stanford University" --foc
 |---|---|
 | `resolve "<name>"` | Shows which universities match a name |
 | `search "<name>" [--location] [--focus business] [--limit] [--tier] [--country]` | Builds the list |
-| `render alumni.json` | Checks an edited list and rebuilds the files |
+| `set alumni.json <id> --title --org --source` | Records a role or contact you confirmed |
+| `add alumni.json "<name>" --source` | Adds a person you found |
+| `ingest alumni.json results.json` | Reads saved web search results |
+| `render alumni.json` | Applies the contact rule and rebuilds the files |
+
+<details>
+<summary><strong>Optional extras</strong></summary>
+
+- **Playwright**, for pages that need JavaScript: `pip install playwright && playwright install chromium`. An installed Google Chrome works too.
+- **A search key**, so the script finds public LinkedIn profiles without your agent: set `BRAVE_API_KEY`, `SERPER_API_KEY`, or `SEARXNG_URL` for your own free [SearXNG](https://docs.searxng.org) server.
+- **`GITHUB_TOKEN`**, for a higher GitHub limit.
+</details>
 
 ## What you get
 
-Four files: `alumni.html` (searchable page), `alumni.csv` (opens in Excel and Google Sheets), `alumni.md` and `alumni.json`.
+`alumni.html` (searchable page), `alumni.csv` (opens in Excel and Google Sheets), `alumni.md`, `alumni.json`, and `review.md`, the short list of open questions.
 
 | Field | Details |
 |---|---|
 | **Level** | Founder, C-suite, Board, VP, Director, Manager. Also public office, academia, and arts, sport and media |
-| **Current role** | Title and organisation, marked verified with a link, or unverified |
+| **Current role** | Title and organisation, marked verified, two sources agree, or unverified, with the link |
 | **Location** | City and country of work |
 | **Profiles** | LinkedIn, website, portfolio, X, GitHub, Instagram, YouTube, Google Scholar, ORCID |
 | **Direct contact** | Email, phone, WhatsApp or press office, when the person or their office publishes it |
@@ -127,17 +169,18 @@ Four files: `alumni.html` (searchable page), `alumni.csv` (opens in Excel and Go
 ```mermaid
 flowchart LR
   A[University name<br>and location] --> B[Match the right<br>university]
-  B --> C[Find alumni in<br>Wikidata and Wikipedia]
-  C --> D[Rank by fame,<br>sort by seniority]
-  D --> E[Agent verifies<br>each current role]
-  E --> F[Agent finds<br>published contacts]
+  B --> C[Search all sources<br>and merge people]
+  C --> D[Check roles on<br>employer websites]
+  D --> E[Collect contacts from<br>personal websites]
+  E --> F[Agent settles the<br>short review list]
   F --> G[Contact rule drops<br>guesses and leaks]
   G --> H[HTML, CSV,<br>Markdown, JSON]
 ```
 
 - **Fame** is the number of Wikimedia sites, mostly Wikipedia languages, with a page about the person.
 - **Shared names stop the run.** "Trinity College" exists in Cambridge, Oxford, Dublin and Hartford, so Alumnider asks instead of guessing.
-- **The script has nothing to install.** It is one Python file that uses the standard library.
+- **The scripts have nothing to install.** They use the Python standard library.
+- **A second run takes seconds.** Answers are cached for 7 days.
 
 <details>
 <summary><strong>Files in this repository</strong></summary>
@@ -145,8 +188,8 @@ flowchart LR
 ```text
 skills/alumnider/
   SKILL.md                     the workflow your agent follows
-  scripts/alumnider.py         search, checks and output
-  references/                  contact sources, finding more alumni, data format
+  scripts/                     search, checks and output
+  references/                  sources, contacts, finding more alumni, data format
   evals/                       test prompts for the skill
 docs/                          install and framework guides
 examples/iit-bombay/           real output
@@ -169,25 +212,25 @@ Laws on storing personal data and on unsolicited messages differ by country. Rea
 <details>
 <summary><strong>Does it work for any university?</strong></summary>
 
-It works for any university with alumni on Wikidata or Wikipedia. Big, English-speaking universities have the best coverage. For smaller ones the skill tells the agent how to search award pages, local Wikipedias and news.
+It can look up any institution in ROR or Wikidata, in any country, and you can type the name in its own language. How many people it finds depends on how many have a public profile. Tiny colleges may give 5 to 15. No public source lists every graduate, so no tool can promise all of them.
 </details>
 
 <details>
 <summary><strong>Is it free?</strong></summary>
 
-Yes. Wikidata and Wikipedia are free and need no key. Your agent's own usage costs whatever it normally does. Checking people one by one takes many web searches, so start with 10 to 25.
+Yes. Wikidata and Wikipedia are free and need no key. Your agent's own usage costs whatever it normally does. The scripts do most of the checking, so the agent reads about 1,000 to 2,000 tokens for 25 people, plus any searches it runs.
 </details>
 
 <details>
 <summary><strong>Why are roles marked unverified?</strong></summary>
 
-They come straight from open data, which can be years old. Ask your agent to verify them, or open the links yourself.
+Only one source mentions the role, and the employer's website did not confirm it. Ask your agent to verify them, or open the links yourself.
 </details>
 
 <details>
 <summary><strong>Does it scrape LinkedIn?</strong></summary>
 
-No. It records public profile links from Wikidata or from search results.
+No. Collecting people from inside LinkedIn breaks its rules and can get your account closed. Alumnider records public profile links that appear in Wikidata, on personal websites or in search results, and never opens them.
 </details>
 
 <details>
@@ -198,7 +241,7 @@ Fix the entry on [Wikidata](https://www.wikidata.org). The next search picks it 
 
 ## Roadmap
 
-- [ ] Alumni categories from Wikipedia in other languages
+- [x] Wikipedia in other languages, ORCID, GitHub, university and employer websites
 - [ ] MCP server
 - [ ] Compare two universities side by side
 
@@ -217,6 +260,7 @@ Created by [Aditya Gaurav](https://github.com/Knowasiak), built with [Claude Cod
 Thanks to:
 
 - [Wikidata](https://www.wikidata.org) (CC0) and [Wikipedia](https://www.wikipedia.org) editors, whose work makes the list possible
+- [ROR](https://ror.org) (CC0) and [ORCID](https://orcid.org) for open data on institutions and careers
 - [Agent Skills](https://agentskills.io), the open format this skill uses
 - [vercel-labs/skills](https://github.com/vercel-labs/skills), the installer
 - [Superpowers](https://github.com/obra/superpowers), [Sherlock](https://github.com/sherlock-project/sherlock) and [Maigret](https://github.com/soxoj/maigret), whose repositories shaped this one

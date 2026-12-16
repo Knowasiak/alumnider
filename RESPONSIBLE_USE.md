@@ -12,7 +12,10 @@ Facts already published about a person's public role: name, degree, job, work ci
 |---|---|
 | Home addresses, family, health, religion and similar | There is no field for them |
 | Details from data brokers, people-search and leak sites | Known sites are blocked in code, and the skill tells agents to reject others |
+| Anything behind a login, such as LinkedIn or Facebook pages | Never opened in code |
+| Pages a site asks robots not to read | Skipped in code, following `robots.txt` |
 | Guessed email addresses | Dropped in code |
+| Private mailboxes, such as Gmail, that researchers show on ORCID | Skipped in code |
 | Direct contacts with no source page | Dropped in code |
 | Direct contacts of people who have died | Dropped in code |
 | Anyone recorded as under 18 | Skipped in code |
@@ -25,7 +28,7 @@ Stalking, harassment, doxxing, discrimination, bulk unsolicited messages, identi
 
 ## Your duties
 
-Once you save a list, you are responsible for it. Laws such as the GDPR (EU and UK), the DPDP Act (India) and the CCPA (California) may apply, even to public information. In general: have a clear reason, keep only what you need, say where you got an address, honour opt-outs, and delete old lists. This is not legal advice.
+Once you save a list, you are responsible for it. Laws such as the GDPR (EU and UK), the DPDP Act (India) and the CCPA (California) may apply, even to public information. In general: have a clear reason, keep only what you need, say where you got an address, honour opt-outs, and delete old lists and the cache folder `~/.cache/alumnider`. This is not legal advice.
 
 ## Ask to be left out
 

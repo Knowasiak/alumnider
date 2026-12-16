@@ -6,7 +6,7 @@ Thanks for helping. Small pull requests are the easiest to review.
 
 - A job title that lands in the wrong level: add it to the test table in `tests/test_alumnider.py`, then fix the rule.
 - A people-search or leak site missing from `BLOCKED_SOURCES`.
-- Alumni categories from Wikipedia in other languages.
+- Words for "graduated" and "alumni" in your language: `STUDIED` and `ALUMNI_LINK` in `alumnider_sources.py`.
 - Install steps for an agent that you use and have tested.
 
 ## Setup

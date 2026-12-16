@@ -3,6 +3,8 @@
 ```text
 tool, generated            version and date of the run
 university                 qid, name, description, country, places
+sources                    how many people each source gave
+leads, queries             names and searches shown in review.md
 people[]                   one entry per person, most famous first
 ```
 
@@ -13,7 +15,9 @@ people[]                   one entry per person, most famous first
 | `living` | `false` removes email, phone, WhatsApp and press contacts |
 | `education[]` | `school`, `degree`, `field`, `year` |
 | `roles[]` | everything found in open data, with `past: true` for roles that ended |
-| `current_role` | `title`, `organization`, `since`, `source_url`, `verified` |
+| `current_role` | `title`, `organization`, `since`, `source_url`, `verified`, and `corroborated` with the second source |
+| `evidence` | the sentence that shows they studied there |
+| `notes`, `hint` | what the checks found, shown in `review.md` |
 | `location` | `city`, `country`, `basis` (`work location` or `employer headquarters`) |
 | `contacts[]` | `type`, `value`, `basis`, `source_url`, `verified` |
 | `fame_score` | number of Wikimedia sites (mostly Wikipedia languages) with a page on the person |
